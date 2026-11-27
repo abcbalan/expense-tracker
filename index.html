@@ -1,5 +1,5 @@
 <!-- 20261127 v60 Fixed calculator -->
-<!-- 20261127 v61 Trying to update the date and month on entry -->
+<!-- 20261127 v61v2 Trying to update the date and month on entry -->
 
 <!DOCTYPE html>
 <html lang="en">
@@ -1626,7 +1626,7 @@ function getDateLocale() {
       return `
         <div class="day-group">
           <div class="day-header">
-            <span>${new Date(date + 'T00:00:00').toLocaleDateString(currentLang === 'zh' ? 'zh-CN' : currentLang === 'es' ? 'es-ES' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span>${formatLocalizedDate(new Date(date + 'T00:00:00'), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
             <span>${formatMoney(total)}</span>
           </div>
           ${entries.map(item => `
@@ -1657,7 +1657,10 @@ function getDateLocale() {
     const lastDay = new Date(year, monthIndex + 1, 0);
     const firstWeekday = (firstDay.getDay() + 6) % 7;
     const daysInMonth = lastDay.getDate();
-    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const dayNames = Array.from({ length: 7 }, (_, idx) => {
+      const d = new Date(2026, 10, 23 + idx);
+      return formatLocalizedDate(d, { weekday: 'short' });
+    });
     let cells = [];
     dayNames.forEach(name => cells.push(`<div class="cal-day-name">${name}</div>`));
     for (let i = 0; i < firstWeekday; i++) cells.push('<div class="cal-cell empty"></div>');
