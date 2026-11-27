@@ -1,5 +1,5 @@
-<!-- 20261102 Works Perfectly -->
-<!-- 20261127 v60 Trying to fix calculator -->
+<!-- 20261127 v60 Fixed calculator -->
+<!-- 20261127 v61 Trying to update the date and month on entry -->
 
 <!DOCTYPE html>
 <html lang="en">
@@ -1469,10 +1469,24 @@
     });
   }
 
+function getDateLocale() {
+    if (!currentLang) return 'en-GB';
+    if (currentLang === 'en') return 'en-GB';
+    return currentLang;
+  }
+
+  function formatLocalizedDate(dateObj, options) {
+    try {
+      return dateObj.toLocaleDateString(getDateLocale(), options);
+    } catch (e) {
+      return dateObj.toLocaleDateString('en-GB', options);
+    }
+  }
+
   function updateHeaders() {
     const transHeader = document.getElementById('trans-month-txt');
     if (transHeader) {
-      transHeader.textContent = currentTransDate.toLocaleDateString(currentLang === 'zh' ? 'zh-CN' : currentLang === 'es' ? 'es-ES' : 'en-GB', { month: 'short', year: 'numeric' });
+      transHeader.textContent = formatLocalizedDate(currentTransDate, { month: 'short', year: 'numeric' });
     }
 
     const statsHeader = document.getElementById('stats-month-txt');
@@ -1488,11 +1502,11 @@
         lastDayOfWeek.setDate(lastDayOfWeek.getDate() + 6);
 
         const opts = { day: 'numeric', month: 'short' };
-        const startStr = firstDayOfWeek.toLocaleDateString(currentLang === 'zh' ? 'zh-CN' : currentLang === 'es' ? 'es-ES' : 'en-GB', opts);
-        const endStr = lastDayOfWeek.toLocaleDateString(currentLang === 'zh' ? 'zh-CN' : currentLang === 'es' ? 'es-ES' : 'en-GB', { ...opts, year: 'numeric' });
+        const startStr = formatLocalizedDate(firstDayOfWeek, opts);
+        const endStr = formatLocalizedDate(lastDayOfWeek, { ...opts, year: 'numeric' });
         label = `${startStr} - ${endStr}`;
       } else {
-        label = currentStatsDate.toLocaleDateString(currentLang === 'zh' ? 'zh-CN' : currentLang === 'es' ? 'es-ES' : 'en-GB', { month: 'short', year: 'numeric' });
+        label = formatLocalizedDate(currentStatsDate, { month: 'short', year: 'numeric' });
       }
       statsHeader.textContent = label;
     }
