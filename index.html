@@ -1,5 +1,5 @@
-<!-- 20261102 v59 Fix rename abcbalan shows issue Reversed 2 -->
-<!-- Works Perfectly -->
+<!-- 20261102 Works Perfectly -->
+<!-- 20261127 v60 Trying to fix calculator -->
 
 <!DOCTYPE html>
 <html lang="en">
@@ -79,9 +79,14 @@
     .form-control { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; background: #fff; height: 42px; }
     .row-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; align-items: start; } 
     .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-    .key-btn { padding: 12px; background: #f3f4f6; border: none; border-radius: 8px; font-size: 18px; font-weight: 500; cursor: pointer; text-align: center; color: #1f2937; }
+    .key-btn { padding: 11px; background: #f3f4f6; border: none; border-radius: 8px; font-size: 18px; font-weight: 500; cursor: pointer; text-align: center; color: #1f2937; }
     .key-btn:active { background: #e5e7eb; }
-    .key-btn.ok { background: #10b981; color: white; grid-row: span 2; height: 100%; display: flex; align-items: center; justify-content: center; }
+    .key-btn.op { background: #e5e7eb; color: #111827; font-weight: 600; }
+    .key-btn.op:active { background: #d1d5db; }
+    .key-btn.eq { background: #3b82f6; color: white; font-weight: 600; grid-column: span 2; }
+    .key-btn.eq:active { background: #2563eb; }
+    .key-btn.ok { background: #10b981; color: white; font-weight: 600; grid-column: span 2; }
+    .key-btn.ok:active { background: #059669; }
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; background: #e5e7eb; padding: 2px; }
     .cal-day-name { background: #f3f4f6; text-align: center; padding: 8px 0; font-size: 11px; font-weight: 600; color: #4b5563; }
     .cal-cell { background: #fff; min-height: 60px; padding: 4px; display: flex; flex-direction: column; justify-content: space-between; }
@@ -329,7 +334,10 @@
     <div class="modal-content">
       <div class="modal-header">
         <button class="icon-btn" style="color:#333;font-size:16px;font-weight:600;" id="close-modal-top" data-i18n="cancel">Cancel</button>
-        <span id="modal-title" data-i18n="expenseOrIncome">Expense or Income</span>
+        <div style="display:flex; background:#f3f4f6; border-radius:8px; padding:2px; gap:2px;">
+          <button type="button" id="toggle-type-expense" style="border:none; border-radius:6px; padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer; background:#ef4444; color:#fff;" data-i18n="expense">Expense</button>
+          <button type="button" id="toggle-type-income" style="border:none; border-radius:6px; padding:4px 10px; font-size:12px; font-weight:600; cursor:pointer; background:transparent; color:#4b5563;" data-i18n="income">Income</button>
+        </div>
         <button class="icon-btn" style="color:#ef4444;font-size:14px;display:none;" id="delete-btn" data-i18n="delete">Delete</button>
       </div>
 
@@ -372,18 +380,21 @@
         <button class="key-btn" data-key="7">7</button>
         <button class="key-btn" data-key="8">8</button>
         <button class="key-btn" data-key="9">9</button>
-        <button class="key-btn" data-key="+">+</button>
+        <button class="key-btn op" data-key="÷">÷</button>
         <button class="key-btn" data-key="4">4</button>
         <button class="key-btn" data-key="5">5</button>
         <button class="key-btn" data-key="6">6</button>
-        <button class="key-btn" data-key="-">-</button>
+        <button class="key-btn op" data-key="×">×</button>
         <button class="key-btn" data-key="1">1</button>
         <button class="key-btn" data-key="2">2</button>
         <button class="key-btn" data-key="3">3</button>
-        <button class="key-btn ok" id="key-ok">OK</button>
+        <button class="key-btn op" data-key="-">-</button>
         <button class="key-btn" data-key=".">.</button>
         <button class="key-btn" data-key="0">0</button>
         <button class="key-btn" id="key-backspace">⌫</button>
+        <button class="key-btn op" data-key="+">+</button>
+        <button class="key-btn eq" id="key-equals">=</button>
+        <button class="key-btn ok" id="key-ok">OK</button>
       </div>
     </div>
   </div>
@@ -1953,14 +1964,12 @@
     const amountInput = document.getElementById('input-amount');
     const repeatSelect = document.getElementById('input-repeat');
     const deleteBtn = document.getElementById('delete-btn');
-    const modalTitle = document.getElementById('modal-title');
 
     if (mode === 'edit' && idOrNull) {
       const entry = expenses.find(item => String(item.id) === String(idOrNull));
       if (!entry) return;
       editingId = entry.id;
       editingSelectedDate = clickedDate || entry.date;
-      modalTitle.textContent = t('expenseOrIncome');
       deleteBtn.style.display = 'inline';
       dateInput.value = clickedDate || entry.date || new Date().toISOString().slice(0, 10);
       categoryInput.value = entry.category || 'Food';
@@ -1971,7 +1980,6 @@
     } else {
       editingId = null;
       editingSelectedDate = null;
-      modalTitle.textContent = t('expenseOrIncome');
       deleteBtn.style.display = 'none';
       dateInput.value = new Date().toISOString().slice(0, 10);
       categoryInput.value = activeExpenseType === 'income' ? 'Salary' : 'Food';
@@ -1980,6 +1988,7 @@
       repeatSelect.value = 'none';
     }
 
+    syncEntryTypeUI();
     modal.style.display = 'flex';
   }
 
@@ -2065,6 +2074,12 @@
           }
         } else {
           document.getElementById('input-category').value = name;
+          if (name === 'Salary' || customIncomeCategories.includes(name)) {
+            activeExpenseType = 'income';
+          } else if (activeExpenseType === 'income' && name !== 'Other') {
+            activeExpenseType = 'expense';
+          }
+          syncEntryTypeUI();
         }
         document.getElementById('category-modal').style.display = 'none';
       });
@@ -2078,7 +2093,7 @@
   function buildEntryObject() {
     const merchant = document.getElementById('input-merchant').value.trim();
     const category = document.getElementById('input-category').value || 'Food';
-    const amount = Number(document.getElementById('input-amount').value || 0);
+    const amount = evaluateAmountExpression(document.getElementById('input-amount').value || '0');
     const date = document.getElementById('input-date').value || new Date().toISOString().slice(0, 10);
     const repeat = document.getElementById('input-repeat').value || 'none';
     
@@ -2211,38 +2226,144 @@ function showCustomPrompt(messageText, defaultValue = '') {
     });
   }
   
+  function syncEntryTypeUI() {
+    const btnExp = document.getElementById('toggle-type-expense');
+    const btnInc = document.getElementById('toggle-type-income');
+    if (!btnExp || !btnInc) return;
+    if (activeExpenseType === 'income') {
+      btnInc.style.background = '#10b981';
+      btnInc.style.color = '#fff';
+      btnExp.style.background = 'transparent';
+      btnExp.style.color = '#4b5563';
+    } else {
+      btnExp.style.background = '#ef4444';
+      btnExp.style.color = '#fff';
+      btnInc.style.background = 'transparent';
+      btnInc.style.color = '#4b5563';
+    }
+  }
+
+  function evaluateAmountExpression(expr) {
+    if (!expr) return 0;
+    let clean = String(expr)
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/[^0-9+\-*/.]/g, '')
+      .replace(/[+\-*/.]+$/, '');
+    if (!clean) return 0;
+
+    const tokens = clean.match(/(\d+\.?\d*|\.\d+|[+\-*/])/g);
+    if (!tokens || tokens.length === 0) return 0;
+
+    let items = [];
+    let i = 0;
+    if (tokens[0] === '-' || tokens[0] === '+') {
+      const sign = tokens[0] === '-' ? -1 : 1;
+      const num = parseFloat(tokens[1] || '0');
+      items.push(isNaN(num) ? 0 : sign * num);
+      i = 2;
+    } else {
+      const num = parseFloat(tokens[0]);
+      items.push(isNaN(num) ? 0 : num);
+      i = 1;
+    }
+
+    while (i < tokens.length) {
+      const op = tokens[i];
+      const nextVal = parseFloat(tokens[i + 1]);
+      if (isNaN(nextVal)) break;
+      items.push(op, nextVal);
+      i += 2;
+    }
+
+    // First pass: * and /
+    let pass1 = [items[0]];
+    for (let j = 1; j < items.length; j += 2) {
+      const op = items[j];
+      const val = items[j + 1];
+      if (op === '*') {
+        pass1[pass1.length - 1] = pass1[pass1.length - 1] * val;
+      } else if (op === '/') {
+        if (val === 0) {
+          showToast('Cannot divide by 0');
+          return 0;
+        }
+        pass1[pass1.length - 1] = pass1[pass1.length - 1] / val;
+      } else {
+        pass1.push(op, val);
+      }
+    }
+
+    // Second pass: + and -
+    let result = pass1[0];
+    for (let j = 1; j < pass1.length; j += 2) {
+      const op = pass1[j];
+      const val = pass1[j + 1];
+      if (op === '+') result += val;
+      else if (op === '-') result -= val;
+    }
+
+    return Number.isFinite(result) ? Math.round(result * 100) / 100 : 0;
+  }
+
   function applyKeyInput(val) {
     const input = document.getElementById('input-amount');
     if (!input) return;
 
     let currentVal = input.value.toString().trim();
-    if (currentVal === '0.00' || currentVal === '0') currentVal = '';
+    const operators = ['+', '-', '×', '÷'];
 
     if (val === 'backspace') {
+      if (currentVal === '0.00' || currentVal === '0') return;
       currentVal = currentVal.slice(0, -1);
       input.value = currentVal === '' ? '0.00' : currentVal;
       return;
     }
 
-    if (val === '+' || val === '-') {
-      activeExpenseType = val === '+' ? 'income' : 'expense';
-      document.getElementById('modal-title').textContent = t('expenseOrIncome');
+    if (val === '=') {
+      const res = evaluateAmountExpression(currentVal);
+      input.value = res === 0 ? '0.00' : res.toFixed(2);
       return;
     }
 
+    if (operators.includes(val)) {
+      if (currentVal === '' || currentVal === '0.00') {
+        if (val === '-') {
+          input.value = '-';
+        }
+        return;
+      }
+      const lastChar = currentVal.slice(-1);
+      if (operators.includes(lastChar)) {
+        input.value = currentVal.slice(0, -1) + val;
+      } else if (lastChar === '.') {
+        input.value = currentVal.slice(0, -1) + val;
+      } else {
+        input.value = currentVal + val;
+      }
+      return;
+    }
+
+    if (currentVal === '0.00' || currentVal === '0') {
+      currentVal = '';
+    }
+
+    const parts = currentVal.split(/[+\-×÷]/);
+    const currentNumber = parts[parts.length - 1] || '';
+
     if (val === '.') {
-      if (!currentVal.includes('.')) {
-        input.value = (currentVal === '' ? '0' : currentVal) + '.';
+      if (!currentNumber.includes('.')) {
+        input.value = currentVal + (currentNumber === '' ? '0.' : '.');
       }
       return;
     }
 
     if (/^\d$/.test(val)) {
-      if (currentVal.includes('.')) {
-        const parts = currentVal.split('.');
-        if (parts[1] && parts[1].length >= 2) return;
+      if (currentNumber.includes('.')) {
+        const decParts = currentNumber.split('.');
+        if (decParts[1] && decParts[1].length >= 2) return;
       }
-      input.value = currentVal === '0.00' ? val : currentVal + val;
+      input.value = currentVal + val;
     }
   }
 
@@ -2385,7 +2506,22 @@ function showCustomPrompt(messageText, defaultValue = '') {
   document.getElementById('input-category').addEventListener('click', openCategoryModal);
   document.getElementById('close-cat-modal').addEventListener('click', closeCategoryModal);
 
+  document.getElementById('key-equals').addEventListener('click', () => applyKeyInput('='));
   document.getElementById('key-ok').addEventListener('click', saveEntry);
+  document.getElementById('toggle-type-expense').addEventListener('click', () => {
+    activeExpenseType = 'expense';
+    if (document.getElementById('input-category').value === 'Salary') {
+      document.getElementById('input-category').value = 'Food';
+    }
+    syncEntryTypeUI();
+  });
+  document.getElementById('toggle-type-income').addEventListener('click', () => {
+    activeExpenseType = 'income';
+    if (document.getElementById('input-category').value === 'Food') {
+      document.getElementById('input-category').value = 'Salary';
+    }
+    syncEntryTypeUI();
+  });
   document.getElementById('key-backspace').addEventListener('click', () => applyKeyInput('backspace'));
   document.querySelectorAll('.key-btn[data-key]').forEach(btn => {
     btn.addEventListener('click', () => {
